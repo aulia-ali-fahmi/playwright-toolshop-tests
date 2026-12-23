@@ -54,3 +54,37 @@ test('4. API GET /products mengembalikan status 200 dan daftar produk', async ({
   expect(Array.isArray(body.data)).toBe(true);
   expect(body.data.length).toBeGreaterThan(0);
 });
+
+// TES 5 (Negatif): Mencari produk yang tidak ada
+test('5. Pencarian kata ngawur menampilkan pesan tidak ada produk', async ({ page }) => {
+  await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
+
+  await page.locator('[data-test="search-query"]').fill('xyzabc123');
+  await page.locator('[data-test="search-submit"]').click();
+
+  // Menggunakan elemen & teks persis dari hasil cek manual
+  const resultCount = page.locator('[data-test="search-result-count"]');
+  await expect(resultCount).toContainText("0 products found for 'xyzabc123'", { timeout: 15000 });
+
+  const noResults = page.locator('[data-test="no-results"]');
+  await expect(noResults).toHaveText('There are no products found.');
+});
+
+// TES 6 (Negatif): Mengirim form Contact dalam keadaan kosong
+test('6. Kirim form Contact kosong menampilkan pesan error wajib diisi', async ({ page }) => {
+  await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
+
+  // Klik menu Contact di navigasi, lalu langsung klik tombol Send tanpa mengisi apa pun
+  await page.getByRole('link', { name: 'Contact' }).click();
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  // Cek elemen alert yang tadi di-inspect
+  const firstNameError = page.locator('[data-test="first-name-error"]');
+  await expect(firstNameError).toContainText('First name is required', { timeout: 15000 });
+
+  // Cek 4 pesan error lain yang terlihat langsung di layar
+  await expect(page.getByText('Last name is required')).toBeVisible();
+  await expect(page.getByText('Email is required')).toBeVisible();
+  await expect(page.getByText('Subject is required')).toBeVisible();
+  await expect(page.getByText('Message is required')).toBeVisible();
+});
