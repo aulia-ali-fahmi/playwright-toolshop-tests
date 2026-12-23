@@ -7,7 +7,7 @@ const WEB_URL = 'https://practicesoftwaretesting.com';
 const API_URL = 'https://api.practicesoftwaretesting.com';
 
 // TES 1: Halaman produk termuat
-test('1. Halaman produk termuat dengan benar', async ({ page }) => {
+test('1. Product listing page loads correctly', async ({ page }) => {
   await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle(/Toolshop/i);
   const firstProduct = page.locator('[data-test="product-name"]').first();
@@ -15,7 +15,7 @@ test('1. Halaman produk termuat dengan benar', async ({ page }) => {
 });
 
 // TES 2: Pencarian produk
-test('2. Pencarian produk mengembalikan hasil yang sesuai', async ({ page }) => {
+test('2. Product search returns matching results', async ({ page }) => {
   await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-test="search-query"]').fill('Hammer');
   await page.locator('[data-test="search-submit"]').click();
@@ -23,31 +23,28 @@ test('2. Pencarian produk mengembalikan hasil yang sesuai', async ({ page }) => 
   await expect(firstResult).toContainText(/hammer/i, { timeout: 15000 });
 });
 
-// TES 3: Masuk ke keranjang (Otomatis pilih barang yang ADA stoknya)
-test('3. Produk bisa dimasukkan ke keranjang', async ({ page }) => {
+// TES 3: Masuk ke keranjang (otomatis pilih barang yang ada stoknya)
+test('3. Available product can be added to cart', async ({ page }) => {
   await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
 
-  // Tunggu daftar kartu produk muncul dulu
   const availableProduct = page
-    .locator('a.card') // Tiap kotak produk di halaman depan adalah <a class="card">
-    .filter({ hasNotText: 'Out of stock' }) // Saring: JANGAN pilih yang tulisannya "Out of stock"
-    .first(); // Ambil barang pertama yang lolos saringan (pasti ada stok!)
+    .locator('a.card')
+    .filter({ hasNotText: 'Out of stock' })
+    .first();
 
   await expect(availableProduct).toBeVisible({ timeout: 15000 });
   await availableProduct.click();
 
-  // Di halaman detail produk, tombol Add to cart sekarang pasti nyala (enabled)
   const addToCartBtn = page.locator('[data-test="add-to-cart"]');
   await expect(addToCartBtn).toBeEnabled({ timeout: 15000 });
   await addToCartBtn.click();
 
-  // Cek ikon keranjang berubah jadi "1"
   const cartBadge = page.locator('[data-test="cart-quantity"]');
   await expect(cartBadge).toHaveText('1', { timeout: 15000 });
 });
 
-// TES 4: API Test
-test('4. API GET /products mengembalikan status 200 dan daftar produk', async ({ request }) => {
+// TES 4: API Test (cek gudang data belakang langsung)
+test('4. API GET /products returns 200 and non-empty product list', async ({ request }) => {
   const response = await request.get(`${API_URL}/products`);
   expect(response.status()).toBe(200);
   const body = await response.json();
@@ -56,13 +53,12 @@ test('4. API GET /products mengembalikan status 200 dan daftar produk', async ({
 });
 
 // TES 5 (Negatif): Mencari produk yang tidak ada
-test('5. Pencarian kata ngawur menampilkan pesan tidak ada produk', async ({ page }) => {
+test('5. Searching non-existent product shows empty state message', async ({ page }) => {
   await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
 
   await page.locator('[data-test="search-query"]').fill('xyzabc123');
   await page.locator('[data-test="search-submit"]').click();
 
-  // Menggunakan elemen & teks persis dari hasil cek manual
   const resultCount = page.locator('[data-test="search-result-count"]');
   await expect(resultCount).toContainText("0 products found for 'xyzabc123'", { timeout: 15000 });
 
@@ -71,18 +67,15 @@ test('5. Pencarian kata ngawur menampilkan pesan tidak ada produk', async ({ pag
 });
 
 // TES 6 (Negatif): Mengirim form Contact dalam keadaan kosong
-test('6. Kirim form Contact kosong menampilkan pesan error wajib diisi', async ({ page }) => {
+test('6. Submitting empty contact form displays required validation errors', async ({ page }) => {
   await page.goto(WEB_URL, { waitUntil: 'domcontentloaded' });
 
-  // Klik menu Contact di navigasi, lalu langsung klik tombol Send tanpa mengisi apa pun
   await page.getByRole('link', { name: 'Contact' }).click();
   await page.getByRole('button', { name: 'Send' }).click();
 
-  // Cek elemen alert yang tadi di-inspect
   const firstNameError = page.locator('[data-test="first-name-error"]');
   await expect(firstNameError).toContainText('First name is required', { timeout: 15000 });
 
-  // Cek 4 pesan error lain yang terlihat langsung di layar
   await expect(page.getByText('Last name is required')).toBeVisible();
   await expect(page.getByText('Email is required')).toBeVisible();
   await expect(page.getByText('Subject is required')).toBeVisible();
