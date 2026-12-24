@@ -19,4 +19,7 @@ npx playwright test
 
 ## Test Report
 ![Playwright Test Report](./report.jpg)
-```
+
+
+## Bug Reports
+- [Bug Report 01 — Whitespace-only input bypasses required field validation on Contact form](./bug-report-01.md) (Severity: Medium)
