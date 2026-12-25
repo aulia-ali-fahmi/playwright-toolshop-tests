@@ -22,6 +22,7 @@ npx playwright test
 
 
 ## Bug Reports
+
 - [Bug Report 01 — Whitespace-only input bypasses required field validation on Contact form](./bug-01.md) (Severity: Medium)
 
 - [Bug Report 02 — Contact form Attachment states files must be 0kb](./bug-02.md) (Severity: Medium)
